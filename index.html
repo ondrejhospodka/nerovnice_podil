@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kvadratické nerovnice - Finální Test</title>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb; --bg: #f1f5f9; --card: #ffffff;
+            --text: #1e293b; --correct: #16a34a; --wrong: #dc2626;
+            --line-color: #0ea5e9;
+        }
+        body {
+            font-family: system-ui, -apple-system, sans-serif; background-color: var(--bg);
+            color: var(--text); margin: 0; padding: 20px;
+            display: flex; justify-content: center; min-height: 100vh;
+        }
+        .container {
+            background: var(--card); padding: 30px; border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); max-width: 800px; width: 100%;
+        }
+        
+        .medals-container {
+            display: flex; justify-content: center; gap: 10px; margin-bottom: 25px;
+            padding: 15px; background: #e2e8f0; border-radius: 12px; flex-wrap: wrap;
+        }
+        .medal {
+            font-size: 2rem; filter: grayscale(100%); opacity: 0.3; transition: all 0.5s ease;
+        }
+        .medal.won {
+            filter: grayscale(0%); opacity: 1; transform: scale(1.1);
+        }
+
+        .header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; color: var(--primary); font-size: 1.2rem;}
+        .question-box { font-size: 2rem; text-align: center; margin-bottom: 30px; padding: 20px; background: var(--bg); border-radius: 12px; overflow-x: auto; }
+        .options { display: grid; gap: 10px; }
+        .option-btn {
+            background: white; border: 2px solid #cbd5e1; padding: 15px; font-size: 1.2rem;
+            border-radius: 12px; cursor: pointer; text-align: left; transition: 0.2s; display: flex; align-items: center;
+        }
+        .option-btn:hover:not(:disabled) { background: #f8fafc; border-color: var(--primary); }
+        .option-btn.correct { background: #dcfce7; border-color: var(--correct); color: var(--correct); }
+        .option-btn.wrong { background: #fee2e2; border-color: var(--wrong); color: var(--wrong); }
+        .option-btn:disabled { cursor: not-allowed; }
+        .next-btn {
+            background: var(--primary); color: white; border: none; padding: 15px 30px;
+            font-size: 1.2rem; border-radius: 8px; cursor: pointer; display: none; margin-top: 20px; width: 100%;
+        }
+        
+        #solution-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background: white; padding: 30px; border-radius: 16px; max-width: 850px; width: 95%;
+            max-height: 90vh; overflow-y: auto; overflow-x: hidden;
+        }
+        .step-box {
+            background: #f8fafc; border-left: 4px solid var(--primary); padding: 15px;
+            margin-bottom: 15px; border-radius: 0 8px 8px 0; display: none;
+        }
+        .step-title { font-weight: bold; margin-bottom: 10px; color: var(--primary); }
+        
+        .error-reflection-box {
+            background: #fef08a; border-left: 4px solid #eab308; padding: 20px;
+            margin-top: 20px; border-radius: 0 8px 8px 0; display: none;
+        }
+        .error-reflection-box h3 { margin-top: 0; color: #854d0e; }
+        .error-option { display: block; margin-bottom: 12px; font-size: 1.1rem; cursor: pointer; }
+        .error-option input { transform: scale(1.5); margin-right: 10px; }
+
+        .num-line-wrap { display: flex; align-items: stretch; justify-content: center; margin: 25px 0; font-family: monospace; overflow-x: auto; padding-bottom: 10px; }
+        .nl-col { display: flex; flex-direction: column; align-items: center; min-width: 60px; }
+        .nl-col.interval { flex-grow: 1; }
+        .nl-col.point { width: 30px; flex-shrink: 0; }
+        .nl-top { height: 60px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; }
+        .nl-mid { height: 20px; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; }
+        .nl-bot { height: 60px; display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; }
+        .nl-line { position: absolute; top: 50%; left: 0; right: 0; height: 3px; background: var(--line-color); transform: translateY(-50%); }
+        .nl-tick { width: 3px; height: 18px; background: var(--line-color); position: relative; z-index: 1; }
+        .nl-label { position: absolute; top: 22px; font-weight: bold; font-size: 1.1rem; color: var(--line-color); font-family: system-ui, sans-serif;}
+        .sign-frac { text-align: center; font-weight: bold; font-size: 1.1rem; color: #334155; }
+        .sign-frac .num { border-bottom: 2px solid var(--line-color); padding: 0 5px; margin-bottom: 2px; }
+        .sign-frac .den { padding: 0 5px; }
+        .circle-sign { 
+            width: 36px; height: 36px; border-radius: 50%; border: 3px solid; 
+            display: flex; justify-content: center; align-items: center; 
+            font-size: 1.5rem; font-weight: bold; 
+        }
+        .circle-sign.positive { border-color: var(--correct); color: var(--correct); }
+        .circle-sign.negative { border-color: var(--wrong); color: var(--wrong); }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app">
+    <div id="quiz-screen">
+        <div class="medals-container" id="medals-container"></div>
+        <div class="header">
+            <span>Příklad <span id="current-q">1</span>/<span id="total-q">8</span></span>
+            <span>Úspěšnost: <span id="current-percent">0</span> %</span>
+        </div>
+        <div class="question-box" id="question-text"></div>
+        <div class="options" id="options-container"></div>
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">Pokračovat na další příklad</button>
+    </div>
+
+    <div id="result-screen" style="display: none; text-align: center;">
+        <h1 style="color: var(--primary); font-size: 3rem; margin-bottom: 10px;">Konec testu!</h1>
+        <h2 style="font-size: 2rem;">Tvá celková úspěšnost: <span id="final-percent"></span> %</h2>
+        <div id="diagnostic-feedback" style="background: #f1f5f9; padding: 20px; border-radius: 12px; margin: 30px 0; font-size: 1.2rem; text-align: left; line-height: 1.6;"></div>
+        <button class="next-btn" style="display:inline-block;" onclick="location.reload()">Spustit test znovu</button>
+    </div>
+</div>
+
+<div id="solution-modal">
+    <div class="modal-content">
+        <h2 style="margin-top:0;">Postup řešení</h2>
+        <div id="steps-container"></div>
+        <button class="next-btn" id="step-btn" style="display:block;" onclick="showNextStep()">Další krok řešení</button>
+        
+        <div class="error-reflection-box" id="error-reflection">
+            <h3>Kde se stala chyba?</h3>
+            <p>Aby ses mohl/a zlepšit, označ krok, ve kterém tvá úvaha selhala:</p>
+            <label class="error-option"><input type="radio" name="errorType" value="rozklad"> Krok 1: Špatný rozklad na součin (vytýkání/vzorce/diskriminant)</label>
+            <label class="error-option"><input type="radio" name="errorType" value="body"> Krok 2: Chyba v určení nulových bodů (nebo podmínek)</label>
+            <label class="error-option"><input type="radio" name="errorType" value="znaménka"> Krok 3: Špatně určená znaménka na číselné ose nebo logice podílu</label>
+            <label class="error-option"><input type="radio" name="errorType" value="závorky"> Krok 4: Špatně zvolené závorky u intervalu</label>
+            <label class="error-option"><input type="radio" name="errorType" value="nahoda"> Byl to jen překlik / hádal/a jsem</label>
+            <button class="next-btn" style="display:block; margin-top: 20px;" onclick="closeModalAndSaveError()">Uložit a zavřít řešení</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function createNumberLineHTML(intervals, points) {
+        let html = '<div class="num-line-wrap">';
+        for (let i = 0; i < intervals.length; i++) {
+            html += `<div class="nl-col interval">
+                <div class="nl-top"><div class="sign-frac"><div class="num">${intervals[i].num}</div><div class="den">${intervals[i].den}</div></div></div>
+                <div class="nl-mid"><div class="nl-line"></div></div>
+                <div class="nl-bot"><div class="circle-sign ${intervals[i].res === '+' ? 'positive' : 'negative'}">${intervals[i].res === '+' ? '&plus;' : '&minus;'}</div></div>
+            </div>`;
+            if (i < points.length) {
+                html += `<div class="nl-col point">
+                    <div class="nl-top"></div>
+                    <div class="nl-mid"><div class="nl-line"></div><div class="nl-tick"></div><div class="nl-label">${points[i]}</div></div>
+                    <div class="nl-bot"></div>
+                </div>`;
+            }
+        }
+        html += '</div>';
+        return html;
+    }
+
+    const questions = [
+        {   // 1
+            q: "\\frac{x^2 - 4}{x^2 + 3x} \\le 0",
+            options: [
+                "\\( x \\in (-3, -2\\rangle \\cup (0, 2\\rangle \\)",
+                "\\( x \\in \\langle -3, -2\\rangle \\cup \\langle 0, 2\\rangle \\)",
+                "\\( x \\in (-\\infty, -3) \\cup \\langle 2, \\infty) \\)",
+                "\\( x \\in (-3, 2\\rangle \\)"
+            ],
+            answer: 0,
+            steps: [
+                { title: "Krok 1: Rozklad a podmínky", content: "Čitatel: \\( (x-2)(x+2) \\). Jmenovatel: \\( x(x+3) \\). <br><strong>Podmínky:</strong> \\( x \\neq 0 \\) a \\( x \\neq -3 \\)." },
+                { title: "Krok 2: Nulové body", content: "Z čitatele: \\( 2, -2 \\)<br>Ze jmenovatele: \\( 0, -3 \\)" },
+                { title: "Krok 3: Znaménka na ose", type: "number-line", content: "Dosadíme body z jednotlivých intervalů do výrazu \\( \\frac{(x-2)(x+2)}{x(x+3)} \\).", axisData: { intervals: [{num: "- &middot; -", den: "- &middot; -", res: "+"}, {num: "- &middot; -", den: "- &middot; +", res: "-"}, {num: "- &middot; +", den: "- &middot; +", res: "+"}, {num: "- &middot; +", den: "+ &middot; +", res: "-"}, {num: "+ &middot; +", den: "+ &middot; +", res: "+"}], points: ["-3", "-2", "0", "2"] } },
+                { title: "Krok 4: Závěr", content: "Hledáme intervaly se znaménkem mínus (\\( \\le 0 \\)). U čísel jmenovatele (0 a -3) budou kulaté závorky, u čitatele hranaté.<br><strong>Výsledek:</strong> \\( x \\in (-3, -2\\rangle \\cup (0, 2\\rangle \\)" }
+            ]
+        },
+        {   // 2
+            q: "\\frac{x^2 - 5x + 6}{x} \\ge 0",
+            options: [
+                "\\( x \\in \\langle 0, 2\\rangle \\cup \\langle 3, \\infty) \\)",
+                "\\( x \\in (0, 2\\rangle \\cup \\langle 3, \\infty) \\)",
+                "\\( x \\in (-\\infty, 0) \\cup \\langle 2, 3\\rangle \\)",
+                "\\( x \\in (0, \\infty) \\)"
+            ],
+            answer: 1,
+            steps: [
+                { title: "Krok 1: Rozklad a podmínky", content: "Čitatel se rozloží podle Vietových vzorců na: \\( (x-2)(x-3) \\). Jmenovatel zůstává \\( x \\).<br><strong>Podmínky:</strong> \\( x \\neq 0 \\)." },
+                { title: "Krok 2: Nulové body", content: "Z čitatele: \\( 2, 3 \\). Ze jmenovatele: \\( 0 \\)." },
+                { title: "Krok 3: Znaménka na ose", type: "number-line", content: "Testujeme intervaly pro zlomek \\( \\frac{(x-2)(x-3)}{x} \\).", axisData: { intervals: [{num: "- &middot; -", den: "-", res: "-"}, {num: "- &middot; -", den: "+", res: "+"}, {num: "- &middot; +", den: "+", res: "-"}, {num: "+ &middot; +", den: "+", res: "+"}], points: ["0", "2", "3"] } },
+                { title: "Krok 4: Závěr", content: "Hledáme \\( \\ge 0 \\) (plus). U bodu 0 musí být z podmínky kulatá závorka.<br><strong>Výsledek:</strong> \\( x \\in (0, 2\\rangle \\cup \\langle 3, \\infty) \\)" }
+            ]
+        },
+        {   // 3
+            q: "\\frac{2}{x^2 - 6x + 9} > 0",
+            options: [
+                "\\( x \\in (3, \\infty) \\)",
+                "\\( x \\in \\mathbb{R} \\)",
+                "\\( x \\in \\mathbb{R} \\setminus \\{3\\} \\)",
+                "\\( x \\in \\emptyset \\)"
+            ],
+            answer: 2,
+            steps: [
+                { title: "Krok 1: Rozklad a podmínky", content: "Čitatel je číslo 2. Jmenovatel je vzorec: \\( (x-3)^2 \\).<br><strong>Podmínky:</strong> \\( x \\neq 3 \\)." },
+                { title: "Krok 2: Nulové body", content: "Čitatel nulový bod nemá. Jmenovatel má nulový bod \\( 3 \\). Jelikož je závorka na druhou, bod má sudou násobnost." },
+                { title: "Krok 3: Znaménka na ose", type: "number-line", content: "Druhá mocnina je vždy kladná, číslo 2 je vždy kladné. Znaménko se nemění.", axisData: { intervals: [{num: "+", den: "+", res: "+"}, {num: "+", den: "+", res: "+"}], points: ["3"] } },
+                { title: "Krok 4: Závěr", content: "Zlomek je kladný všude na svém definičním oboru. Musíme pouze vyřadit bod 3 z podmínky.<br><strong>Výsledek:</strong> \\( x \\in (-\\infty, 3) \\cup (3, \\infty) \\) což lze zapsat jako \\( x \\in \\mathbb{R} \\setminus \\{3\\} \\)." }
+            ]
+        },
+        {   // 4
+            q: "\\frac{-x^2 + 4x}{x^2 + 5x - 14} \\le 0",
+            options: [
+                "\\( x \\in (-\\infty, -7) \\cup \\langle 0, 2) \\cup \\langle 4, \\infty) \\)",
+                "\\( x \\in (-7, 0\\rangle \\cup (2, 4\\rangle \\)",
+                "\\( x \\in (-\\infty, -7\\rangle \\cup \\langle 0, 2\\rangle \\cup \\langle 4, \\infty) \\)",
+                "\\( x \\in \\langle -7, 0\\rangle \\cup \\langle 2, 4\\rangle \\)"
+            ],
+            answer: 0,
+            steps: [
+                { title: "Krok 1: Rozklad a podmínky", content: "V čitateli vytkneme \\( -x \\), vznikne: \\( -x(x-4) \\). Jmenovatel rozložíme na \\( (x+7)(x-2) \\).<br><strong>Podmínky:</strong> \\( x \\neq -7 \\) a \\( x \\neq 2 \\)." },
+                { title: "Krok 2: Nulové body", content: "Z čitatele: \\( 0, 4 \\). Ze jmenovatele: \\( -7, 2 \\)." },
+                { title: "Krok 3: Znaménka na ose", type: "number-line", content: "Pozor na factor \\( -x \\)! Pro velmi velká záporná čísla je to plus, pro kladná mínus.", axisData: { intervals: [{num: "+ &middot; -", den: "- &middot; -", res: "-"}, {num: "+ &middot; -", den: "+ &middot; -", res: "+"}, {num: "- &middot; -", den: "+ &middot; -", res: "-"}, {num: "- &middot; -", den: "+ &middot; +", res: "+"}, {num: "- &middot; +", den: "+ &middot; +", res: "-"}], points: ["-7", "0", "2", "4"] } },
+                { title: "Krok 4: Závěr", content: "Hledáme \\( \\le 0 \\). Nezapomeň dát kulaté závorky u bodů ze jmenovatele (-7 a 2) a hranaté u čitatele (0 a 4).<br><strong>Výsledek:</strong> \\( x \\in (-\\infty, -7) \\cup \\langle 0, 2) \\cup \\langle 4, \\infty) \\)" }
+            ]
+        },
+        {   // 5
+            q: "\\frac{-x}{x^2 + x + 1} < 0",
+            options: [
+                "\\( x \\in (0, \\infty) \\)",
+                "\\( x \\in (-\\infty, 0) \\)",
+                "\\( x \\in \\emptyset \\)",
+                "\\( x \\in \\mathbb{R} \\setminus \\{0\\} \\)"
+            ],
+            answer: 0,
+            steps: [
+                { title: "Krok 1: Analýza jmenovatele (Diskriminant)", content: "Pro jmenovatel \\( x^2 + x + 1 \\) spočítáme diskriminant: \\( D = 1^2 - 4 \\cdot 1 \\cdot 1 = -3 \\). Protože je \\( D < 0 \\) a koeficient před \\( x^2 \\) je kladný (1), znamená to, že parabola je celá nad osou x. <strong>Jmenovatel je VŽDY kladný</strong>." },
+                { title: "Krok 2: Zjednodušení nerovnice", content: "Máme podíl, který má být celkově menší než nula (záporný). Pokud je jmenovatel zaručeně kladný, tak jedině <strong>záporný čitatel</strong> udělá ze zlomku záporné číslo. Řešíme tedy pouze jednoduchou nerovnici: \\[ -x < 0 \\]" },
+                { title: "Krok 3: Vyřešení čitatele", content: "Nerovnici \\( -x < 0 \\) vynásobíme (nebo vydělíme) číslem -1. Nezapomeň přitom otočit znaménko nerovnosti! \\[ x > 0 \\]" },
+                { title: "Krok 4: Závěr", content: "Podmínky nebyly potřeba (jmenovatel nikdy není nula). Výsledkem jsou všechna reálná čísla větší než nula.<br><strong>Výsledek:</strong> \\( x \\in (0, \\infty) \\)" }
+            ]
+        },
+        {   // 6
+            q: "\\frac{2x^2 + 4x + 3}{x^2 - x} \\ge 0",
+            options: [
+                "\\( x \\in (-\\infty, 0\\rangle \\cup \\langle 1, \\infty) \\)",
+                "\\( x \\in (0, 1) \\)",
+                "\\( x \\in (-\\infty, 0) \\cup (1, \\infty) \\)",
+                "\\( x \\in \\emptyset \\)"
+            ],
+            answer: 2,
+            steps: [
+                { title: "Krok 1: Analýza čitatele (Diskriminant)", content: "Pro čitatel zkusíme diskriminant: \\( D = 4^2 - 4 \\cdot 2 \\cdot 3 = 16 - 24 = -8 \\). Diskriminant je záporný a koeficient 2 je kladný. Čitatel nemá reálné kořeny a <strong>je vždy kladný</strong>." },
+                { title: "Krok 2: Rozklad jmenovatele", content: "Ve jmenovateli vytkneme: \\( x(x-1) \\). <br><strong>Podmínky:</strong> \\( x \\neq 0 \\) a \\( x \\neq 1 \\)." },
+                { title: "Krok 3: Zjednodušení nerovnice", content: "Zlomek má být \\( \\ge 0 \\). Čitatel je fixně kladný (+). Aby byl podíl kladný, musí být <strong>jmenovatel také kladný</strong>. \\[ x(x-1) > 0 \\] <i>Poznámka: Nesmí být \\( \\ge 0 \\), protože jmenovatel nesmí být nula!</i>" },
+                { title: "Krok 4: Závěr", content: "Grafem \\( x(x-1) \\) je parabola otevřená nahoru, kořeny jsou 0 a 1. Kladná je vně kořenů.<br><strong>Výsledek:</strong> \\( x \\in (-\\infty, 0) \\cup (1, \\infty) \\)" }
+            ]
+        },
+        {   // 7
+            q: "\\frac{-x^2 + x - 2}{x^2} > 0",
+            options: [
+                "\\( x \\in \\emptyset \\)",
+                "\\( x \\in \\mathbb{R} \\setminus \\{0\\} \\)",
+                "\\( x \\in (0, \\infty) \\)",
+                "\\( x \\in (-\\infty, 0) \\)"
+            ],
+            answer: 0,
+            steps: [
+                { title: "Krok 1: Analýza čitatele a jmenovatele", content: "V čitateli: \\( D = 1 - 4(-1)(-2) = 1 - 8 = -7 \\). Diskriminant je záporný, koeficient u \\( x^2 \\) je záporný (-1). Čitatel je tedy <strong>vždy záporný</strong>.<br>Jmenovatel \\( x^2 \\) je <strong>vždy kladný</strong> (pro \\( x \\neq 0 \\))." },
+                { title: "Krok 2: Logika podílu", content: "Nezávisle na tom, jaké \\( x \\) dosadíme (kromě 0), vždy dělíme záporné číslo kladným. Výsledek takového zlomku je tedy matematicky vždy číslo záporné." },
+                { title: "Krok 3: Analýza zadání", content: "Zadání od nás požaduje zjistit, pro která \\( x \\) je zlomek <strong>ostře větší než nula</strong> (kladný). \\[ \\frac{\\text{mínus}}{\\text{plus}} > 0 \\]" },
+                { title: "Krok 4: Závěr", content: "Záporné číslo nikdy nebude větší než nula. Tato situace nikdy nenastane.<br><strong>Výsledek:</strong> \\( x \\in \\emptyset \\) (nemá řešení)." }
+            ]
+        },
+        {   // 8
+            q: "\\frac{-x^2 - 2}{-2x^2 + 3x - 5} < 0",
+            options: [
+                "\\( x \\in \\mathbb{R} \\)",
+                "\\( x \\in \\emptyset \\)",
+                "\\( x \\in (-2, 5) \\)",
+                "\\( x \\in (0, \\infty) \\)"
+            ],
+            answer: 1,
+            steps: [
+                { title: "Krok 1: Analýza čitatele", content: "Výraz \\( -x^2 - 2 \\) je očividně vždy záporný, protože \\( -x^2 \\) je maximálně 0 a my od toho ještě odečítáme 2. Čitatel je tedy fixní <strong>MÍNUS</strong>." },
+                { title: "Krok 2: Analýza jmenovatele", content: "Zkusíme rozložit jmenovatel: \\( D = 3^2 - 4(-2)(-5) = 9 - 40 = -31 \\). Protože je \\( D < 0 \\) a koeficient -2 je záporný, parabola je celá pod osou x. Jmenovatel je fixní <strong>MÍNUS</strong>." },
+                { title: "Krok 3: Logika podílu", content: "Dělíme dvě vždy záporná čísla: \\[ \\frac{\\text{záporné ( - )}}{\\text{záporné ( - )}} = \\text{kladné ( + )} \\] Zlomek má tedy bez ohledu na \\( x \\) vždy kladnou hodnotu." },
+                { title: "Krok 4: Závěr", content: "Zadání chce, abychom našli, kdy je zlomek <strong>menší než nula</strong>. Vzhledem k tomu, že je vždy kladný, tak menší než nula nebude nikdy.<br><strong>Výsledek:</strong> \\( x \\in \\emptyset \\) (nemá řešení)." }
+            ]
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let currentStepIndex = 0;
+    let errorStats = { rozklad: 0, body: 0, znaménka: 0, závorky: 0, nahoda: 0 };
+
+    function initGame() {
+        document.getElementById('total-q').innerText = questions.length;
+        const medalsDiv = document.getElementById('medals-container');
+        for(let i=0; i<questions.length; i++){
+            const medal = document.createElement('span');
+            medal.className = 'medal';
+            medal.innerText = '🏆';
+            medal.id = 'medal-' + i;
+            medalsDiv.appendChild(medal);
+        }
+        renderMath();
+    }
+
+    function updatePercent() {
+        document.getElementById('current-percent').innerText = Math.round((score / questions.length) * 100);
+    }
+
+    function renderMath() {
+        const qText = document.getElementById('question-text');
+        const q = questions[currentQuestionIndex];
+        
+        katex.render(q.q, qText, { displayMode: true });
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsContainer.appendChild(btn);
+        });
+
+        renderMathInElement(optionsContainer, { delimiters: [{left: '\\(', right: '\\)', display: false}] });
+        document.getElementById('current-q').innerText = currentQuestionIndex + 1;
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const radios = document.getElementsByName('errorType');
+        radios.forEach(r => r.checked = false);
+        document.getElementById('error-reflection').style.display = 'none';
+    }
+
+    function checkAnswer(selectedIndex, btnElement) {
+        const q = questions[currentQuestionIndex];
+        const buttons = document.querySelectorAll('.option-btn');
+        buttons.forEach(btn => btn.disabled = true);
+
+        if (selectedIndex === q.answer) {
+            btnElement.classList.add('correct');
+            document.getElementById('medal-' + currentQuestionIndex).classList.add('won');
+            score++;
+            updatePercent();
+            document.getElementById('next-btn').style.display = 'block';
+        } else {
+            btnElement.classList.add('wrong');
+            buttons[q.answer].classList.add('correct');
+            openSolution(); 
+        }
+    }
+
+    function openSolution() {
+        document.getElementById('solution-modal').style.display = 'flex';
+        document.getElementById('steps-container').innerHTML = '';
+        currentStepIndex = 0;
+        document.getElementById('step-btn').style.display = 'block';
+        document.getElementById('error-reflection').style.display = 'none';
+        showNextStep();
+    }
+
+    function showNextStep() {
+        const stepsData = questions[currentQuestionIndex].steps;
+        if (currentStepIndex < stepsData.length) {
+            const step = stepsData[currentStepIndex];
+            const stepDiv = document.createElement('div');
+            stepDiv.className = 'step-box';
+            
+            let htmlContent = `<div class="step-title">${step.title}</div><div>${step.content}</div>`;
+            if (step.type === "number-line" && step.axisData) {
+                htmlContent += createNumberLineHTML(step.axisData.intervals, step.axisData.points);
+            }
+            stepDiv.innerHTML = htmlContent;
+            document.getElementById('steps-container').appendChild(stepDiv);
+            stepDiv.style.display = 'block';
+            
+            renderMathInElement(stepDiv, {
+                delimiters: [
+                    {left: '\\[', right: '\\]', display: true},
+                    {left: '\\(', right: '\\)', display: false}
+                ]
+            });
+
+            currentStepIndex++;
+            if (currentStepIndex >= stepsData.length) {
+                document.getElementById('step-btn').style.display = 'none';
+                document.getElementById('error-reflection').style.display = 'block';
+            }
+        }
+    }
+
+    function closeModalAndSaveError() {
+        const selectedError = document.querySelector('input[name="errorType"]:checked');
+        if (selectedError) {
+            errorStats[selectedError.value]++;
+        } else {
+            alert("Prosím, zaškrtni zhodnocení, kde nastala chyba. Je to důležité pro zpětnou vazbu.");
+            return;
+        }
+        document.getElementById('solution-modal').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    function generateDiagnosticFeedback() {
+        let maxErrorCategory = Object.keys(errorStats).reduce((a, b) => errorStats[a] > errorStats[b] ? a : b);
+        let maxErrors = errorStats[maxErrorCategory];
+        let percent = Math.round((score / questions.length) * 100);
+        let html = '';
+
+        if (percent === 100) {
+            html += "<strong>Geniální výkon!</strong> Vyřešil/a jsi všechny příklady bezchybně. S kvadratickými nerovnicemi nebudeš mít u maturity ani u přijímaček sebemenší problém.";
+        } else if (maxErrors === 0) {
+             html += "Skvělá práce! Sice tam bylo občas zaváhání, ale celkově látce rozumíš velmi dobře.";
+        } else {
+            html += "<strong>Tvoje analytické hodnocení:</strong><br>";
+            if (maxErrorCategory === 'rozklad') {
+                html += "Nejčastěji chybuješ u základů – při vytýkání nebo řešení diskriminantu a odhadování, jak se chovají výrazy typu \\( D < 0 \\). Zopakuj si rozklady a pamatuj, že jmenovatel nesmí být nikdy nula!";
+            } else if (maxErrorCategory === 'body') {
+                html += "Největší problém ti dělá určení nulových bodů. Pozor na to, že \\(-x\\) má nulový bod \\(0\\), a že u výrazů na druhou jde o body se sudou násobností.";
+            } else if (maxErrorCategory === 'znaménka') {
+                html += "Ztrácíš se v určování znamének a intervalů. Typická chyba? Zapomenout na znaménko před celým výrazem (např. u \\(-x\\)) a špatně ho dosadit.";
+            } else if (maxErrorCategory === 'závorky') {
+                html += "Nejsmutnější chyby - výpočet máš dobře, ale spleteš se v závorkách. Ostrá nerovnost = vždy kulaté! Neostrá (\\( \\le, \\ge \\)) = čitatel hranatá, jmenovatel ale pořád kulatá!";
+            } else {
+                html += "Vyhodnotil/a jsi, že jsi docela často jen tipoval/a nebo jsi se překlikl/a. Pamatuj, že matika není sport na čas, ale na přesnost. Raději zpomal.";
+            }
+        }
+        
+        const feedbackDiv = document.getElementById('diagnostic-feedback');
+        feedbackDiv.innerHTML = html;
+        renderMathInElement(feedbackDiv, { delimiters: [{left: '\\(', right: '\\)', display: false}] });
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            renderMath();
+        } else {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+            document.getElementById('final-percent').innerText = Math.round((score / questions.length) * 100);
+            generateDiagnosticFeedback();
+        }
+    }
+
+    window.onload = () => { setTimeout(initGame, 150); };
+</script>
+
+</body>
+</html>
